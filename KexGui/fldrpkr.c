@@ -7,7 +7,7 @@ KEXGDECLSPEC EXTERN_C BOOLEAN KEXGAPI PickFolder(
 	IN		HWND	OwnerWindow OPTIONAL,
 	IN		PCWSTR	DefaultValue OPTIONAL,
 	IN		ULONG	AdditionalFlags OPTIONAL, // FOS_*
-	IN		PWSTR	DirectoryPath,
+	OUT		PWSTR	DirectoryPath,
 	IN		ULONG	DirectoryPathCch)
 {
 	HRESULT Result;

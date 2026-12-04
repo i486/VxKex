@@ -2,7 +2,6 @@
 #include "kxdxp.h"
 #include <KexW32ML.h>
 #include <dxgi.h>
-#include <d2d1.h>
 
 VOID ReportNoInterfaceError(
 	IN	REFIID	RefIID,

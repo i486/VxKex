@@ -42,6 +42,7 @@
 //                                       and/or other processes creating threads in
 //                                       our process (CreateRemoteThread etc.)
 //                                       prior to ldr initialization complete.
+//     vxiiduu              21-Nov-2026  Patch cryptbase SystemFunction036 for Firefox
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -72,6 +73,17 @@ VOID NTAPI KexPostSuccessfulInitializationApcRoutine(
 
 	Status = KexPatchCpiwSubsystemVersionCheck();
 	ASSERT (NT_SUCCESS(Status));
+
+	//
+	// Patch cryptbase SystemFunction036 (RtlGenRandom), which fails in chromium
+	// processes due to the sandbox (presumably SystemFunction036 requires communicating
+	// with a kernel-mode driver).
+	//
+
+	if (KexData->Flags & KEXDATA_FLAG_CHROMIUM) {
+		Status = AshOverrideCryptBaseRng();
+		ASSERT (NT_SUCCESS(Status));
+	}
 
 	//
 	// If this APC is queued to the initial thread, force the EXE entry point

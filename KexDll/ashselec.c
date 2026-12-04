@@ -20,6 +20,7 @@
 // Revision History:
 //
 //     vxiiduu              16-Mar-2024  Initial creation.
+//     vxiiduu              14-Nov-2026  Avoid conflict with WDDM 2.0 backport
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -31,6 +32,12 @@ NTSTATUS AshSelectDWriteImplementation(
 {
 	UNICODE_STRING DllName;
 	UNICODE_STRING RewrittenDllName;
+
+	if ((KexData->Flags & KEXDATA_FLAG_WDDM2) && Implementation != DWriteNoImplementation) {
+		// The WDDM 2.0 backport includes its own copy of the win10 DWrite which
+		// is applied system-wide.
+		return STATUS_SKIPPED;
+	}
 
 	RtlInitConstantUnicodeString(&DllName, L"DWrite");
 

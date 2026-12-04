@@ -10,6 +10,7 @@ EXPORTS
 	WinHttpGetProxyForUrlEx
 	WinHttpGetProxyResult
 	WinHttpFreeProxyResult
+	WinHttpOpen							= Ext_WinHttpOpen
 
 	;; winsock.c
 	;; Note: Some things seem to import from ws2_32.dll by ORDINAL, including

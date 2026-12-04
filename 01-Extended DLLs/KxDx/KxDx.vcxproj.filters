@@ -32,22 +32,10 @@
     <ClCompile Include="forwards.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="factory.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="iid.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="dx12stub.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="dcmpstub.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="mfplat.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="direct2d.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="rptnoint.c">
@@ -62,7 +50,19 @@
     <ClCompile Include="opengl.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="dx11.c">
+    <ClCompile Include="dxgifactory.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="dxgiadapter.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="d3d12.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="d3d11.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="dcomp.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

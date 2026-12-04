@@ -20,12 +20,12 @@ STATIC ULONG OfferVirtualMemoryInternal(
 		return ERROR_INVALID_PARAMETER;
 	}
 
-	if ((ULONG_PTR) VirtualAddress & 0xFFF) {
+	if ((ULONG_PTR) VirtualAddress & (PAGE_SIZE - 1)) {
 		// The virtual address must be page-aligned.
 		return ERROR_INVALID_PARAMETER;
 	}
 
-	if (Size & 0xFFF) {
+	if (Size & (PAGE_SIZE - 1)) {
 		// The size must be a multiple of the page size.
 		return ERROR_INVALID_PARAMETER;
 	}
@@ -48,6 +48,8 @@ STATIC ULONG OfferVirtualMemoryInternal(
 	if (!NT_SUCCESS(Status)) {
 		return RtlNtStatusToDosError(Status);
 	}
+
+	ASSERT (VirtualAddress == BasicInformation.BaseAddress);
 
 	if (BasicInformation.RegionSize < Size ||
 		BasicInformation.Protect != PAGE_READWRITE ||
@@ -114,12 +116,12 @@ KXBASEAPI ULONG WINAPI ReclaimVirtualMemory(
 		return ERROR_INVALID_PARAMETER;
 	}
 
-	if ((ULONG_PTR) VirtualAddress & 0xFFF) {
+	if ((ULONG_PTR) VirtualAddress & (PAGE_SIZE - 1)) {
 		// The virtual address must be page-aligned.
 		return ERROR_INVALID_PARAMETER;
 	}
 
-	if (Size & 0xFFF) {
+	if (Size & (PAGE_SIZE - 1)) {
 		// The size must be a multiple of the page size.
 		return ERROR_INVALID_PARAMETER;
 	}
@@ -175,12 +177,28 @@ KXBASEAPI BOOL WINAPI PrefetchVirtualMemory(
 	IN	PWIN32_MEMORY_RANGE_ENTRY	VirtualAddresses,
 	IN	ULONG						Flags)
 {
+	NTSTATUS Status;
+
 	//
-	// This function is a no-op.
+	// Trivia: in early builds of Windows 8, they had a NtPrefetchVirtualMemory system
+	// call, but they generalized it to NtSetInformationVirtualMemory by the time RTM
+	// released.
 	//
 
-	BaseSetLastNTError(STATUS_NOT_IMPLEMENTED);
-	return FALSE;
+	Status = NtSetInformationVirtualMemory(
+		ProcessHandle,
+		VmPrefetchInformation,
+		NumberOfEntries,
+		VirtualAddresses,
+		&Flags,
+		sizeof(Flags));
+
+	if (!NT_SUCCESS(Status)) {
+		BaseSetLastNTError(Status);
+		return FALSE;
+	}
+
+	return TRUE;
 }
 
 KXBASEAPI HANDLE WINAPI CreateFileMappingFromApp(
@@ -446,7 +464,9 @@ KXBASEAPI PVOID WINAPI VirtualAlloc2(
 {
 	NTSTATUS Status;
 	MEM_ADDRESS_REQUIREMENTS AddressRequirements;
+	BOOLEAN AddressRequirementsSpecified;
 	ULONG NumaNode;
+	ULONG_PTR AlignmentGranularity;
 
 	if (ProcessHandle == NULL) {
 		ProcessHandle = NtCurrentProcess();
@@ -454,11 +474,20 @@ KXBASEAPI PVOID WINAPI VirtualAlloc2(
 
 	ASSERT (ProcessHandle == NtCurrentProcess() || VALID_HANDLE(ProcessHandle));
 
+	AlignmentGranularity = ALLOCATION_GRANULARITY;
+
 	// 0x10000 is the hard-coded allocation granularity. It is always the same
 	// for all x86 and x64 Windows 7 systems, so there is no need to call
 	// GetSystemInfo.
 	if (BaseAddress != NULL && (ULONG_PTR) BaseAddress < ALLOCATION_GRANULARITY) {
+		KexDebugCheckpoint();
 		RtlSetLastWin32Error(ERROR_INVALID_PARAMETER);
+		return NULL;
+	}
+
+	if (((ULONG_PTR) BaseAddress) & (ALLOCATION_GRANULARITY - 1)) {
+		KexDebugCheckpoint();
+		BaseSetLastNTError(STATUS_INVALID_PARAMETER);
 		return NULL;
 	}
 
@@ -470,54 +499,60 @@ KXBASEAPI PVOID WINAPI VirtualAlloc2(
 	NumaNode = -1;
 
 	//
-	// Handle extended parameters
+	// Handle extended parameters.
+	// Any memory read from caller-supplied buffers is wrapped with SEH because
+	// VirtualAlloc2 is supposed to be a syscall.
 	//
 
 	if (ExtendedParameters) {
 		ULONG Index;
 
-		for (Index = 0; Index < ParameterCount; ++Index) {
-			switch(ExtendedParameters[Index].Type) {
-			case MemExtendedParameterAddressRequirements:
-				AddressRequirements = *((PMEM_ADDRESS_REQUIREMENTS) ExtendedParameters[Index].Pointer);
-				break;
-
-			case MemExtendedParameterNumaNode:
-				NumaNode = ExtendedParameters[Index].ULong;
-				break;
-
-			case MemExtendedParameterAttributeFlags:
-				// We will ignore requests to allocate non-paged, large,
-				// or huge pages. Hopefully the application is ok with us
-				// just making a normal allocation here, otherwise - crash.
-
-				if ((ExtendedParameters[Index].ULong64 &
-					 ~(MEM_EXTENDED_PARAMETER_NONPAGED |
-					   MEM_EXTENDED_PARAMETER_NONPAGED_LARGE |
-					   MEM_EXTENDED_PARAMETER_NONPAGED_HUGE)) == 0) {
-
-					KexLogWarningEvent(
-						L"An attempt to allocate non-paged memory was ignored\r\n\r\n"
-						L"ULong64 = 0x%016llx", ExtendedParameters[Index].ULong64);
-
+		try {
+			for (Index = 0; Index < ParameterCount; ++Index) {
+				switch(ExtendedParameters[Index].Type) {
+				case MemExtendedParameterAddressRequirements:
+					AddressRequirements = *((PMEM_ADDRESS_REQUIREMENTS) ExtendedParameters[Index].Pointer);
 					break;
-				} else {
-					// fall through
+
+				case MemExtendedParameterNumaNode:
+					NumaNode = ExtendedParameters[Index].ULong;
+					break;
+
+				case MemExtendedParameterAttributeFlags:
+					// We will ignore requests to allocate non-paged, large,
+					// or huge pages. Hopefully the application is ok with us
+					// just making a normal allocation here, otherwise - crash.
+
+					if ((ExtendedParameters[Index].ULong64 &
+						 ~(MEM_EXTENDED_PARAMETER_NONPAGED |
+						   MEM_EXTENDED_PARAMETER_NONPAGED_LARGE |
+						   MEM_EXTENDED_PARAMETER_NONPAGED_HUGE)) == 0) {
+
+						KexLogWarningEvent(
+							L"An attempt to allocate non-paged memory was ignored\r\n\r\n"
+							L"ULong64 = 0x%016llx", ExtendedParameters[Index].ULong64);
+
+						break;
+					} else {
+						// fall through
+					}
+
+				default:
+					KexLogWarningEvent(
+						L"Unimplemented extended parameters passed to VirtualAlloc2\r\n\r\n"
+						L"Type = %llu\r\n"
+						L"ULong64/Pointer/Size/Handle/ULong = 0x%016llx",
+						ExtendedParameters[Index].Type,
+						ExtendedParameters[Index].ULong64);
+
+					KexDebugCheckpoint();
+					BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+					return NULL;
 				}
-
-			default:
-				KexLogWarningEvent(
-					L"Unimplemented extended parameters passed to VirtualAlloc2\r\n\r\n"
-					L"Type = %llu\r\n"
-					L"ULong64/Pointer/Size/Handle/ULong = 0x%016llx",
-					ExtendedParameters[Index].Type,
-					ExtendedParameters[Index].ULong64);
-
-				KexDebugCheckpoint();
-
-				BaseSetLastNTError(STATUS_INVALID_PARAMETER);
-				return NULL;
 			}
+		} except (EXCEPTION_EXECUTE_HANDLER) {
+			BaseSetLastNTError(GetExceptionCode());
+			return NULL;
 		}
 	}
 	
@@ -545,6 +580,7 @@ KXBASEAPI PVOID WINAPI VirtualAlloc2(
 		}
 
 		if (NumaNode > MaxNumaNode) {
+			KexDebugCheckpoint();
 			RtlSetLastWin32Error(ERROR_INVALID_PARAMETER);
 			return NULL;
 		}
@@ -553,48 +589,181 @@ KXBASEAPI PVOID WINAPI VirtualAlloc2(
 	}
 
 	//
-	// If a lower and/or upper bound was specified then we need to try
-	// and screw around to see if we can find a free memory block of the
-	// correct size which lies within the specified bounds.
-	//
-	// I have not implemented that logic because I'm not aware of an application
-	// which actually uses MemExtendedParameterAddressRequirements. For example, a
-	// search on Github for this term yields very few applications which use it.
+	// Handle address requirements if specified.
 	//
 
-	if (AddressRequirements.LowestStartingAddress != 0 ||
-		AddressRequirements.HighestEndingAddress != 0) {
+	AddressRequirementsSpecified = FALSE;
 
-		KexLogWarningEvent(
-			L"Address requirements were rejected\r\n\r\n"
-			L"LowestStartingAddress = 0x%p\r\n"
-			L"HighestEndingAddress = 0x%p\r\n",
-			AddressRequirements.LowestStartingAddress,
-			AddressRequirements.HighestEndingAddress);
+	if (!RtlIsZeroMemory(&AddressRequirements, sizeof(AddressRequirements))) {
+		//
+		// Address requirements only make sense when reserving new address space.
+		// Committing already reserved address space or using MEM_RESET should not use
+		// this code path and it represents an application error.
+		//
 
-		KexDebugCheckpoint();
+		if (!(AllocationType & MEM_RESERVE)) {
+			KexDebugCheckpoint();
+			BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+			return NULL;
+		}
 
-		BaseSetLastNTError(STATUS_NOT_SUPPORTED);
-		return NULL;
+		//
+		// From MSDN: If BaseAddress is not NULL, then any provided MEM_ADDRESS_REQUIREMENTS
+		// structure must consist of all zeroes.
+		//
+
+		if (BaseAddress != NULL) {
+			KexDebugCheckpoint();
+			BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+			return NULL;
+		}
+
+		//
+		// Handle one or both of the lowest starting and highest ending addresses being NULL,
+		// which in both cases means that there is no respective constraint.
+		//
+
+		if (AddressRequirements.LowestStartingAddress == NULL) {
+			// Should not attempt to allocate the first 64k of memory.
+			AddressRequirements.LowestStartingAddress = (PVOID) AlignmentGranularity;
+		}
+
+		if (AddressRequirements.HighestEndingAddress == NULL) {
+			// HighestEndingAddress being NULL means there is no upper limit.
+			AddressRequirements.HighestEndingAddress = (PVOID) (ULONG_PTR) -1;
+		}
+
+		//
+		// The start address must be a multiple of the allocation granularity.
+		// The end address must be one less than a multiple of the allocation granularity.
+		//
+
+		if (((ULONG_PTR) AddressRequirements.LowestStartingAddress) & (ALLOCATION_GRANULARITY - 1)) {
+			KexDebugCheckpoint();
+			BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+			return NULL;
+		}
+
+		if (((ULONG_PTR) AddressRequirements.HighestEndingAddress + 1) & (ALLOCATION_GRANULARITY - 1)) {
+			KexDebugCheckpoint();
+			BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+			return NULL;
+		}
+
+		//
+		// If nonzero, AddressRequirements.Alignment must be greater than or equal to
+		// the allocation granularity.
+		//
+
+		if (AddressRequirements.Alignment != 0) {
+			if (AddressRequirements.Alignment < ALLOCATION_GRANULARITY ||
+				!IsPowerOfTwo(AddressRequirements.Alignment)) {
+
+				KexDebugCheckpoint();
+				BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+				return NULL;
+			}
+
+			AlignmentGranularity = (ULONG_PTR) AddressRequirements.Alignment;
+			ASSERT (AlignmentGranularity >= ALLOCATION_GRANULARITY);
+		}
+
+		//
+		// Align the start address to a multiple of the alignment granularity, which can be
+		// greater than or equal to the allocation granularity.
+		//
+
+		AddressRequirements.LowestStartingAddress = (PVOID) (
+			((ULONG_PTR) AddressRequirements.LowestStartingAddress + AlignmentGranularity - 1) &
+			 ~(AlignmentGranularity - 1));
+
+		//
+		// Check for nonsensical address requirements
+		//
+
+		if (AddressRequirements.HighestEndingAddress <= AddressRequirements.LowestStartingAddress) {
+			KexDebugCheckpoint();
+			BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+			return NULL;
+		}
+
+		if ((((ULONG_PTR) AddressRequirements.HighestEndingAddress + 1) -
+			 (ULONG_PTR) AddressRequirements.LowestStartingAddress) < Size) {
+
+			KexDebugCheckpoint();
+			BaseSetLastNTError(STATUS_INVALID_PARAMETER);
+			return NULL;
+		}
+
+		AddressRequirementsSpecified = TRUE;
+
+		ASSERT (BaseAddress == NULL);
+		BaseAddress = AddressRequirements.LowestStartingAddress;
 	}
 
 	//
 	// Actually allocate the memory now.
 	//
 
-	try {
-		Status = NtAllocateVirtualMemory(
+RetryAllocation:
+	Status = NtAllocateVirtualMemory(
+		ProcessHandle,
+		&BaseAddress,
+		0,
+		&Size,
+		AllocationType,
+		PageProtection);
+
+	//
+	// Increase the base address and retry if address requirements were specified.
+	//
+
+	if (AddressRequirementsSpecified && Status == STATUS_CONFLICTING_ADDRESSES) {
+		NTSTATUS Status2;
+		MEMORY_BASIC_INFORMATION BasicInformation;
+
+		//
+		// Get the size of the conflicting area so we can try again past it.
+		//
+
+		Status2 = NtQueryVirtualMemory(
 			ProcessHandle,
-			&BaseAddress,
-			AddressRequirements.Alignment,
-			&Size,
-			AllocationType,
-			PageProtection);
-	} except (EXCEPTION_EXECUTE_HANDLER) {
-		Status = GetExceptionCode();
+			BaseAddress,
+			MemoryBasicInformation,
+			&BasicInformation,
+			sizeof(BasicInformation),
+			NULL);
+
+		ASSERT (NT_SUCCESS(Status2));
+
+		if (!NT_SUCCESS(Status2)) {
+			goto EndRetryAllocation;
+		}
+
+		// Go to end of allocation.
+		BaseAddress = RVA_TO_VA(
+			BasicInformation.BaseAddress,
+			BasicInformation.RegionSize);
+
+		// Align base up to alignment granularity again.
+		BaseAddress = (PVOID) (
+			((ULONG_PTR) BaseAddress + AlignmentGranularity - 1) &
+			 ~(AlignmentGranularity - 1));
+
+		// Check to see whether allocating here would still fit within the provided
+		// address requirements.
+		ASSERT (BaseAddress >= AddressRequirements.LowestStartingAddress);
+
+		if (RVA_TO_VA(BaseAddress, Size - 1) > AddressRequirements.HighestEndingAddress) {
+			goto EndRetryAllocation;
+		}
+
+		goto RetryAllocation;
 	}
 
+EndRetryAllocation:
 	if (!NT_SUCCESS(Status)) {
+		KexDebugCheckpoint();
 		BaseSetLastNTError(Status);
 		return NULL;
 	}

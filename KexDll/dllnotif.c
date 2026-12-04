@@ -20,11 +20,45 @@
 //     vxiiduu              23-Feb-2024  Change wording from "loaded" to "mapped"
 //                                       in order to better reflect reality.
 //     vxiiduu              19-May-2026  Move ASH stuff to ashdetec.c
+//     vxiiduu              02-Dec-2026  Add facility to block DLL loads
 //
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "buildcfg.h"
 #include "kexdllp.h"
+
+STATIC BOOL BlockLoadDllMain(
+	IN	HMODULE	DllHandle,
+	IN	ULONG	Reason,
+	IN	PVOID	Reserved)
+{
+	return FALSE;
+}
+
+STATIC NTSTATUS KillDllMain(
+	IN	PCLDR_DLL_NOTIFICATION_DATA	NotificationData)
+{
+	NTSTATUS Status;
+	PVOID DllEntryPoint;
+
+	Status = KexLdrFindImageEntryPoint(NotificationData->DllBase, &DllEntryPoint);
+
+	if (NT_SUCCESS(Status)) {
+		Status = KexHkInstallBasicHook(DllEntryPoint, BlockLoadDllMain, NULL);
+	}
+
+	if (NT_SUCCESS(Status)) {
+		KexLogDetailEvent(L"Blocked load of %wZ", NotificationData->BaseDllName);
+	} else {
+		KexLogWarningEvent(
+			L"Failed to block load of %wZ\r\n\r\n"
+			L"NTSTATUS error code: %s",
+			NotificationData->BaseDllName,
+			KexRtlNtStatusToString(Status));
+	}
+
+	return Status;
+}
 
 //
 // This function is called within a try/except block inside NTDLL. So if we
@@ -66,6 +100,15 @@ VOID NTAPI KexDllNotificationCallback(
 
 	if (Reason == LDR_DLL_NOTIFICATION_REASON_LOADED) {
 		BOOLEAN ShouldRewriteImports;
+
+		if (AshShouldBlockDllLoad(NotificationData)) {
+			Status = KillDllMain(NotificationData);
+			ASSERT (NT_SUCCESS(Status));
+
+			// early return - dll should fail loading anyway, no point
+			// rewriting imports
+			return;
+		}
 
 		ShouldRewriteImports = KexShouldRewriteStaticImportsOfDll(
 			NotificationData->FullDllName,

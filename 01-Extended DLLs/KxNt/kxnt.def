@@ -58,6 +58,7 @@ EXPORTS
 	NtCompareObjects								= KexDll.NtCompareObjects
 	NtWaitForAlertByThreadId						= KexDll.NtWaitForAlertByThreadId
 	NtAlertThreadByThreadId							= KexDll.NtAlertThreadByThreadId
+	NtSetInformationVirtualMemory					= KexDll.NtSetInformationVirtualMemory
 
 	ZwQueryInformationThread						= KexDll.Ext_NtQueryInformationThread
 	ZwSetInformationThread							= Stub_Ext_NtSetInformationThread
@@ -71,3 +72,4 @@ EXPORTS
 	ZwCompareObjects								= KexDll.NtCompareObjects
 	ZwWaitForAlertByThreadId						= KexDll.NtWaitForAlertByThreadId
 	ZwAlertThreadByThreadId							= KexDll.NtAlertThreadByThreadId
+	ZwSetInformationVirtualMemory					= KexDll.NtSetInformationVirtualMemory

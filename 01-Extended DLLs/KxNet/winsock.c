@@ -127,8 +127,6 @@ KXNETAPI INT WSAAPI Ext_setsockopt(
 			OptionId,
 			OptionBuffer,
 			OptionCb);
-
-		KexDebugCheckpoint();
 	}
 
 	return ReturnCode;
@@ -191,8 +189,6 @@ KXNETAPI INT WSAAPI Ext_getsockopt(
 			OptionId,
 			OptionBuffer,
 			OptionCb);
-
-		KexDebugCheckpoint();
 	}
 
 	return ReturnCode;

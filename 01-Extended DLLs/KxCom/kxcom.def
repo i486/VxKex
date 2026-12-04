@@ -23,6 +23,8 @@ EXPORTS
 	RoFailFastWithErrorContext
 	RoSetErrorReportingFlags
 	RoGetErrorReportingFlags
+	RoGetMatchingRestrictedErrorInfo
+	RoReportFailedDelegate
 
 	GetRestrictedErrorInfo
 	SetRestrictedErrorInfo

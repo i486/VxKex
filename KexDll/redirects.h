@@ -38,7 +38,6 @@ STATIC CONST UNICODE_STRING DllRedirects[][2] = {
 	
 	DLL_REDIRECT("d3d11",										"kxdx"				)
 	DLL_REDIRECT("d3d12",										"kxdx"				)
-	DLL_REDIRECT("d2d1",										"kxdx"				)
 	DLL_REDIRECT("dcomp",										"kxdx"				)
 	DLL_REDIRECT("dxgi",										"kxdx"				)
 	DLL_REDIRECT("MFPlat",										"kxdx"				)
@@ -264,6 +263,7 @@ STATIC CONST UNICODE_STRING DllRedirects[][2] = {
 	DLL_REDIRECT("api-ms-win-mm-playsound",						"winmm"				)
 	DLL_REDIRECT("api-ms-win-mm-time",							"winmm"				)
 	DLL_REDIRECT("api-ms-win-net-isolation",					"firewallapi"		)
+	DLL_REDIRECT("api-ms-win-ntuser-dc-access",					"kxuser"			)
 	DLL_REDIRECT("api-ms-win-ntuser-ie-message",				"kxuser"			)
 	DLL_REDIRECT("api-ms-win-ntuser-ie-window",					"kxuser"			)
 	DLL_REDIRECT("api-ms-win-ntuser-ie-wmpointer",				"kxuser"			)
@@ -346,6 +346,7 @@ STATIC CONST UNICODE_STRING DllRedirects[][2] = {
 
 	DLL_REDIRECT("ext-ms-win-gdi-dc",							"gdi32"				)
 	DLL_REDIRECT("ext-ms-win-gdi-dc-create",					"gdi32"				)
+	DLL_REDIRECT("ext-ms-win-gdi-devcaps",						"gdi32"				)
 	DLL_REDIRECT("ext-ms-win-gdi-draw",							"gdi32"				)
 	DLL_REDIRECT("ext-ms-win-gdi-font",							"gdi32"				)
 	DLL_REDIRECT("ext-ms-win-gdi-path",							"gdi32"				)

@@ -15,6 +15,7 @@
 // Revision History:
 //
 //     vxiiduu              30-Jun-2026  Initial creation.
+//     vxiiduu              06-Nov-2026  Fix typo in comment.
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -364,7 +365,7 @@ STATIC VOID CALLBACK GetAddrInfoExAsyncThreadpoolCallback(
 	AsyncHandoff->ThreadpoolCallbackReady = TRUE;
 	RtlWakeAddressSingle((PVOID) &AsyncHandoff->ThreadpoolCallbackReady);
 	
-	// This pointer is no longer valid after RtlWakeByAddressSingle returns.
+	// This pointer is no longer valid after RtlWakeAddressSingle returns.
 	AsyncHandoff = NULL;
 
 	//

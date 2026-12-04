@@ -7,7 +7,10 @@ BOOL WINAPI DllMain(
 	IN	PCONTEXT	Context)
 {
 	if (Reason == DLL_PROCESS_ATTACH) {
-		LdrDisableThreadCalloutsForDll(DllHandle);
+		NTSTATUS Status;
+
+		Status = LdrDisableThreadCalloutsForDll(DllHandle);
+		ASSERT (NT_SUCCESS(Status));
 	}
 
 	return TRUE;

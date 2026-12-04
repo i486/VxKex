@@ -29,11 +29,23 @@
 //     vxiiduu              05-Jul-2026  Initialize global and local config
 //                                       even when running in Explorer because
 //                                       MLS needs KexDir to be valid
+//     vxiiduu              14-Nov-2026  Detect WDDM2 and set KEXDATA_FLAG_WDDM2
+//                                       if it's found
 //
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "buildcfg.h"
 #include "kexdllp.h"
+
+// These logging functions cannot be used before the KexData global
+// variable is set up.
+#undef KexLogEvent
+#undef KexLogCriticalEvent
+#undef KexLogErrorEvent
+#undef KexLogWarningEvent
+#undef KexLogInformationEvent
+#undef KexLogDetailEvent
+#undef KexLogUnimplementedFunctionEvent
 
 STATIC WCHAR KexDirBuffer[MAX_PATH];
 STATIC WCHAR LogDirBuffer[MAX_PATH];
@@ -358,6 +370,77 @@ Exit:
 	return Status;
 }
 
+//
+// HKLM\Software\WDDM2\
+//   - Installed (REG_DWORD): present and non-zero if WDDM 2.0 is installed
+//   - Version (REG_SZ): version string
+//
+STATIC BOOLEAN KexpCheckWddm2Installed(
+	VOID)
+{
+	NTSTATUS Status;
+	UNICODE_STRING Wddm2KeyName;
+	OBJECT_ATTRIBUTES ObjectAttributes;
+	HANDLE KeyHandle;
+	UNICODE_STRING InstalledValueName;
+	ULONG Installed;
+	ULONG InstalledCb;
+
+	//
+	// Open HKLM\Software\WDDM2 key
+	//
+
+	RtlInitConstantUnicodeString(&Wddm2KeyName, L"\\Registry\\Machine\\Software\\WDDM2");
+
+	InitializeObjectAttributes(
+		&ObjectAttributes,
+		&Wddm2KeyName,
+		OBJ_CASE_INSENSITIVE,
+		NULL,
+		NULL);
+
+	Status = NtOpenKey(
+		&KeyHandle,
+		KEY_QUERY_VALUE,
+		&ObjectAttributes);
+
+	ASSERT (NT_SUCCESS(Status) ||
+			Status == STATUS_NOT_FOUND ||
+			Status == STATUS_OBJECT_NAME_NOT_FOUND ||
+			Status == STATUS_OBJECT_PATH_NOT_FOUND);
+
+	if (!NT_SUCCESS(Status)) {
+		return FALSE;
+	}
+
+	//
+	// Check for Installed REG_DWORD value
+	//
+
+	RtlInitConstantUnicodeString(&InstalledValueName, L"Installed");
+	InstalledCb = sizeof(Installed);
+
+	Status = KexRtlQueryKeyValueData(
+		KeyHandle,
+		&InstalledValueName,
+		&InstalledCb,
+		&Installed,
+		REG_RESTRICT_DWORD,
+		NULL);
+
+	ASSERT (NT_SUCCESS(Status) ||
+			Status == STATUS_NOT_FOUND ||
+			Status == STATUS_OBJECT_NAME_NOT_FOUND);
+
+	SafeClose(KeyHandle);
+
+	if (!NT_SUCCESS(Status)) {
+		return FALSE;
+	}
+
+	return !!Installed;
+}
+
 KEXAPI NTSTATUS NTAPI KexDataInitialize(
 	OUT	PPKEX_PROCESS_DATA	KexDataOut OPTIONAL)
 {
@@ -399,6 +482,16 @@ KEXAPI NTSTATUS NTAPI KexDataInitialize(
 	if (RtlEqualUnicodeString(&NtCurrentPeb()->ProcessParameters->ImagePathName, &ExplorerPath, TRUE)) {
 		_KexData.Flags |= KEXDATA_FLAG_EXPLORER;
 		goto Finished;
+	}
+
+	//
+	// Check if WDDM 2.0 is installed.
+	// If so, set the KEXDATA_FLAG_WDDM2 flag so that dll rewrite and ASH code knows
+	// not to interfere with/rewrite any DLLs that it bundles.
+	//
+
+	if (KexpCheckWddm2Installed()) {
+		_KexData.Flags |= KEXDATA_FLAG_WDDM2;
 	}
 
 	//

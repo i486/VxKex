@@ -214,7 +214,7 @@ KXCRYPAPI NTSTATUS NTAPI Ext_BCryptCreateHash(
 
 //
 // KeyDerivationFunction == BCRYPT_KDF_RAW_SECRET was added in Windows 10.
-// This functionality is not known to be used by  applications, but KxSChanl
+// This functionality is not known to be used by applications, but KxSChanl
 // uses it, and it was decided to expose this extension to applications.
 //
 

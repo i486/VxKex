@@ -183,17 +183,6 @@ KXDXAPI DXGI_FORMAT WINAPI MFMapDX9FormatToDXGIFormat(
 	}
 }
 
-KXDXAPI HRESULT WINAPI MFCreateDXGIDeviceManager(
-	OUT	PULONG					ResetToken,
-	OUT	IMFDXGIDeviceManager	**DeviceManager)
-{
-	KexLogUnimplementedFunctionEvent();
-	KexDebugCheckpoint();
-
-	*DeviceManager = NULL;
-	return E_NOTIMPL;
-}
-
 KXDXAPI HRESULT WINAPI MFCreateDXGISurfaceBuffer(
 	IN	REFIID			RefIID,
 	IN	LPUNKNOWN		SurfaceUnknown,

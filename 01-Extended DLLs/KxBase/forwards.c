@@ -521,7 +521,7 @@
 #pragma comment(linker, "/EXPORT:GetFileAttributesW=kernel32.GetFileAttributesW")
 #pragma comment(linker, "/EXPORT:GetFileBandwidthReservation=kernel32.GetFileBandwidthReservation")
 #pragma comment(linker, "/EXPORT:GetFileInformationByHandle=kernel32.GetFileInformationByHandle")
-#pragma comment(linker, "/EXPORT:GetFileInformationByHandleEx=kernel32.GetFileInformationByHandleEx")
+//#pragma comment(linker, "/EXPORT:GetFileInformationByHandleEx=kernel32.GetFileInformationByHandleEx")
 #pragma comment(linker, "/EXPORT:GetFileMUIInfo=kernel32.GetFileMUIInfo")
 #pragma comment(linker, "/EXPORT:GetFileMUIPath=kernel32.GetFileMUIPath")
 #pragma comment(linker, "/EXPORT:GetFileSize=kernel32.GetFileSize")

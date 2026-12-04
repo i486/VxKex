@@ -39,6 +39,7 @@
 #pragma comment(lib, "KexDll.lib")
 #pragma comment(lib, "dnsapi.lib")
 #pragma comment(lib, "ws2_32.lib")
+#pragma comment(lib, "winhttp.lib")
 
 #define KXNETAPI
 

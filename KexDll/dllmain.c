@@ -42,6 +42,7 @@
 //                                       now be a fatal error (for non-propagated
 //                                       processes) or cause an initialization
 //                                       abort (for propagated processes).
+//     vxiiduu              14-Nov-2026  Log whether WDDM 2.0 is installed
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -188,12 +189,14 @@ BOOL WINAPI DllMain(
 			L"The VxKex version is %hs (%s)\r\n"
 			L"The program is %d-bit and the operating system is %d-bit\r\n"
 			L"Full path to the EXE: %wZ\r\n"
-			L"Command line:         %wZ\r\n",
+			L"Command line:         %wZ\r\n"
+			L"WDDM 2.0 installed:   %s",
 			KEX_VERSION_STR,
 			KexIsDebugBuild ? L"Debug" : L"Release",
 			KexRtlCurrentProcessBitness(), KexRtlOperatingSystemBitness(),
 			&Peb->ProcessParameters->ImagePathName,
-			&Peb->ProcessParameters->CommandLine);
+			&Peb->ProcessParameters->CommandLine,
+			(KexData->Flags & KEXDATA_FLAG_WDDM2) ? L"TRUE" : L"FALSE");
 
 		//
 		// Initialize Propagation subsystem.

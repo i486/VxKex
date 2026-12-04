@@ -104,6 +104,9 @@
     <ClCompile Include="conansi.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="wer.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="kxbase.def">

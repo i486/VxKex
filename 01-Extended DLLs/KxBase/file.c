@@ -373,3 +373,42 @@ KXBASEAPI BOOL WINAPI Ext_SetHandleInformation(
 
 	return SetHandleInformation(Handle, Mask, Flags);
 }
+
+//
+// Added to support --load-mode dio (uncached reads) in llama.cpp.
+// Not having this also works but it will fall back to cached reads
+//
+KXBASEAPI BOOL WINAPI Ext_GetFileInformationByHandleEx(
+	IN	HANDLE						FileHandle,
+	IN	FILE_INFO_BY_HANDLE_CLASS	FileInformationClass,
+	OUT	PVOID						Buffer,
+	IN	ULONG						BufferCb)
+{
+	if (FileInformationClass == FileStorageInfo) {
+		PFILE_STORAGE_INFO StorageInfo;
+
+		STATIC_ASSERT(sizeof(FILE_STORAGE_INFO) == 28);
+
+		if (BufferCb < sizeof(FILE_STORAGE_INFO)) {
+			RtlSetLastWin32Error(ERROR_BAD_LENGTH);
+			return FALSE;
+		}
+
+		StorageInfo = (PFILE_STORAGE_INFO) Buffer;
+		StorageInfo->LogicalBytesPerSector									= 4096;
+		StorageInfo->PhysicalBytesPerSectorForAtomicity						= 4096;
+		StorageInfo->PhysicalBytesPerSectorForPerformance					= 4096;
+		StorageInfo->FileSystemEffectivePhysicalBytesPerSectorForAtomicity	= 4096;
+		StorageInfo->Flags													= 0;
+		StorageInfo->ByteOffsetForSectorAlignment							= STORAGE_INFO_OFFSET_UNKNOWN;
+		StorageInfo->ByteOffsetForPartitionAlignment						= STORAGE_INFO_OFFSET_UNKNOWN;
+
+		return TRUE;
+	} else {
+		return GetFileInformationByHandleEx(
+			FileHandle,
+			(WIN7_FILE_INFO_BY_HANDLE_CLASS) FileInformationClass,
+			Buffer,
+			BufferCb);
+	}
+}

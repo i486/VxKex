@@ -45,3 +45,18 @@ KXNETAPI VOID WINAPI WinHttpFreeProxyResult(
 	KexLogUnimplementedFunctionEvent();
 	KexDebugCheckpoint();
 }
+
+KXNETAPI HINTERNET WINAPI Ext_WinHttpOpen(
+	IN	PCWSTR	UserAgent OPTIONAL,
+	IN	ULONG	AccessType,
+	IN	PCWSTR	Proxy,
+	IN	PCWSTR	ProxyBypass,
+	IN	ULONG	Flags)
+{
+	// Apparently ReSkate game launcher needs this
+	if (AccessType == WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY) {
+		AccessType = WINHTTP_ACCESS_TYPE_DEFAULT_PROXY;
+	}
+
+	return WinHttpOpen(UserAgent, AccessType, Proxy, ProxyBypass, Flags);
+}

@@ -21,6 +21,23 @@ KXUSERAPI BOOL WINAPI GetPointerDevices(
 	return TRUE;
 }
 
+// required for Chromium 161.
+KXUSERAPI BOOL WINAPI GetPointerDevice(
+	IN	HANDLE					Device,
+	OUT	PPOINTER_DEVICE_INFO	DeviceInfo)
+{
+	if (!Device || !DeviceInfo) {
+		RtlSetLastWin32Error(ERROR_INVALID_PARAMETER);
+		return FALSE;
+	}
+
+	// Invalid handle, since we never created a valid one, there cannot be any
+	// valid handle for touch devices.
+	KexDebugCheckpoint();
+	RtlSetLastWin32Error(ERROR_INVALID_HANDLE);
+	return FALSE;
+}
+
 KXUSERAPI BOOL WINAPI GetPointerType(
 	IN	DWORD				PointerId,
 	OUT	POINTER_INPUT_TYPE	*PointerType)

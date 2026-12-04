@@ -32,6 +32,7 @@
 //     vxiiduu              03-Feb-2024  Initial creation.
 //     vxiiduu              22-Feb-2024  Use SafeRelease instead of if statement.
 //     vxiiduu              22-May-2026  Add new parameters for TLS and ANSI.
+//     vxiiduu              14-Nov-2026  NtClose -> SafeClose
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -54,9 +55,11 @@ BOOLEAN KxCfgpElevationRequired(
 	UNICODE_STRING KeyName;
 	OBJECT_ATTRIBUTES ObjectAttributes;
 
+	KeyHandle = NULL;
+
 	RtlInitConstantUnicodeString(
 		&KeyName,
-		L"\\Registry\\Machine\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options");
+		L"\\Registry\\Machine\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options");
 
 	InitializeObjectAttributes(&ObjectAttributes, &KeyName, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
@@ -68,7 +71,7 @@ BOOLEAN KxCfgpElevationRequired(
 	if (Status == STATUS_ACCESS_DENIED) {
 		return TRUE;
 	} else {
-		NtClose(KeyHandle);
+		SafeClose(KeyHandle);
 		return FALSE;
 	}
 }

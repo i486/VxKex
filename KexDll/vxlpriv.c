@@ -56,7 +56,7 @@ ULONG VxlpGetTotalLogEntryCount(
 
 	Total = 0;
 
-	ForEachArrayItem (LogHandle->Header->EventSeverityTypeCount, Index) {
+	for (Index = 0; Index < ARRAYSIZE(LogHandle->Header->EventSeverityTypeCount); ++Index) {
 		Total += LogHandle->Header->EventSeverityTypeCount[Index];
 	}
 

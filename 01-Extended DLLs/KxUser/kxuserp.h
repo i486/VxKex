@@ -38,3 +38,5 @@ typedef struct _FNDWORDMSG {
 NTSTATUS EnableWindowMessageInterception(
 	VOID);
 
+VOID ExtraFontLoadControl(
+	IN	BOOLEAN	Load);

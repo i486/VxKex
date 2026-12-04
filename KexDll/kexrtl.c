@@ -21,6 +21,8 @@
 //     vxiiduu              29-Oct-2022  Fix bug in KexRtlPathFindFileName
 //     vxiiduu              06-May-2026  Move non-VxKex functions to rtlmisc.c
 //     vxiiduu              23-Jun-2026  Add KexRtlSectionTableFromName.
+//     vxiiduu              13-Nov-2026  Add KexRtlCountResidentPages.
+//                                       Remove KexRtlCountResidentPages.
 //
 ///////////////////////////////////////////////////////////////////////////////
 

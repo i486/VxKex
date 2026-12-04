@@ -139,7 +139,7 @@ NTSTATUS KexInitializeDllRewrite(
 	// Populate the DLL rewrite string mapper.
 	//
 
-	ForEachArrayItem (DllRedirects, Index) {
+	for (Index = 0; Index < ARRAYSIZE(DllRedirects); ++Index) {
 		ASSERT (VALID_UNICODE_STRING(&DllRedirects[Index][0]));
 		ASSERT (VALID_UNICODE_STRING(&DllRedirects[Index][1]));
 

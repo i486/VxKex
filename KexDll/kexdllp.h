@@ -109,6 +109,9 @@ NTSTATUS AshSetIsChromiumProcess(
 NTSTATUS AshPerformChromiumDetectionFromModuleExports(
 	IN	PCVOID	ModuleBase);
 
+NTSTATUS AshOverrideCryptBaseRng(
+	VOID);
+
 //
 // ashdetec.c
 //
@@ -120,6 +123,9 @@ NTSTATUS AshSetIsDotnetProcess(
 	VOID);
 
 VOID AshDllLoadNotification(
+	IN	PCLDR_DLL_NOTIFICATION_DATA	NotificationData);
+
+BOOLEAN AshShouldBlockDllLoad(
 	IN	PCLDR_DLL_NOTIFICATION_DATA	NotificationData);
 
 //

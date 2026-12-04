@@ -10,6 +10,7 @@ EXPORTS
 	GetCurrentApplicationUserModelId
 	GetCurrentPackageFullName
 	GetCurrentPackageId
+	GetPackageId
 	GetPackageFamilyName
 	GetPackageFullName
 	GetPackagesByPackageFamily
@@ -55,6 +56,7 @@ EXPORTS
 	ReadFile							= Ext_ReadFile
 	WriteFile							= Ext_WriteFile
 	SetHandleInformation				= Ext_SetHandleInformation
+	GetFileInformationByHandleEx		= Ext_GetFileInformationByHandleEx
 
 	;; geoname.c
 	GetUserDefaultGeoName
@@ -140,6 +142,8 @@ EXPORTS
 	;; time.c
 	GetSystemTimePreciseAsFileTime
 	QueryUnbiasedInterruptTimePrecise
+	QueryInterruptTime
+	QueryInterruptTimePrecise
 	GetDynamicTimeZoneInformationEffectiveYears
 	EnumDynamicTimeZoneInformation
 
@@ -163,6 +167,10 @@ EXPORTS
 	MapViewOfFile3FromApp
 	VirtualAlloc2
 	VirtualAlloc2FromApp
+
+	;; wer.c
+	WerRegisterCustomMetadata
+	WerUnregisterCustomMetadata
 
 	;; wow64.c
 	IsWow64Process2

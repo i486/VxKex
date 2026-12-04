@@ -22,6 +22,7 @@
 //     vxiiduu              19-May-2026  Initial creation.
 //     vxiiduu              25-May-2026  QSG environment variable hack
 //     vxiiduu              11-Oct-2026  KOMPAS-3D can't use Win10 DWrite
+//     vxiiduu              02-Dec-2026  Add facility to block DLL loads
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -231,4 +232,32 @@ VOID AshDllLoadNotification(
 			}
 		}
 	}
+}
+
+BOOLEAN AshShouldBlockDllLoad(
+	IN	PCLDR_DLL_NOTIFICATION_DATA	NotificationData)
+{
+	//
+	// APPSPECIFICHACK: Block Intel Vulkan ICD from loading in Godot games.
+	// The Intel Vulkan driver is buggy and will crash. Godot will fall back to
+	// OpenGL.
+	//
+	// Vulkan ICDs from other manufacturers such as NVidia and AMD will not be
+	// affected.
+	//
+	if (KexData->Flags & KEXDATA_FLAG_GODOT) {
+		UNICODE_STRING IgvkDll;
+
+		if (KexRtlCurrentProcessBitness() == 64) {
+			RtlInitConstantUnicodeString(&IgvkDll, L"\\igvk64.dll");
+		} else {
+			RtlInitConstantUnicodeString(&IgvkDll, L"\\igvk32.dll");
+		}
+
+		if (KexRtlUnicodeStringEndsWith(NotificationData->FullDllName, &IgvkDll, TRUE)) {
+			return TRUE;
+		}
+	}
+
+	return FALSE;
 }

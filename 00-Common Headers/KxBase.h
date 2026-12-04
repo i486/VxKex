@@ -583,6 +583,32 @@ typedef enum _FILE_INFO_BY_NAME_CLASS {
 	MaximumFileInfoByNameClass
 } TYPEDEF_TYPE_NAME(FILE_INFO_BY_NAME_CLASS);
 
+typedef enum _VXKEX_FILE_INFO_BY_HANDLE_CLASS {
+	FileFullDirectoryInfo = FileRemoteProtocolInfo + 1,
+	FileFullDirectoryRestartInfo,
+	FileStorageInfo,
+	FileAlignmentInfo,
+	FileIdInfo,
+	FileIdExtdDirectoryInfo,
+	FileIdExtdDirectoryRestartInfo,
+	FileDispositionInfoEx,
+	FileRenameInfoEx,
+	FileCaseSensitiveInfo,
+	FileNormalizedNameInfo,
+} TYPEDEF_TYPE_NAME(FILE_INFO_BY_HANDLE_CLASS);
+
+typedef struct _FILE_STORAGE_INFO {
+	ULONG	LogicalBytesPerSector;
+	ULONG	PhysicalBytesPerSectorForAtomicity;
+	ULONG	PhysicalBytesPerSectorForPerformance;
+	ULONG	FileSystemEffectivePhysicalBytesPerSectorForAtomicity;
+	ULONG	Flags;
+	ULONG	ByteOffsetForSectorAlignment;
+	ULONG	ByteOffsetForPartitionAlignment;
+} TYPEDEF_TYPE_NAME(FILE_STORAGE_INFO);
+
+#define STORAGE_INFO_OFFSET_UNKNOWN 0xFFFFFFFF
+
 typedef PVOID TYPEDEF_TYPE_NAME(HPCON);
 
 #pragma endregion

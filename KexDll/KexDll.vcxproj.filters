@@ -173,6 +173,9 @@
     <ClCompile Include="initapc.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ntvm.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="KexDll.def">

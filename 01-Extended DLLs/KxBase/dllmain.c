@@ -44,8 +44,8 @@ BOOL WINAPI DllMain(
 		Status = LdrDisableThreadCalloutsForDll(DllBase);
 		ASSERT (NT_SUCCESS(Status));
 
-		KexDataInitialize(&KexData);
-		KexLogDebugEvent(L"DllMain called with DLL_PROCESS_ATTACH");
+		Status = KexDataInitialize(&KexData);
+		ASSERT (NT_SUCCESS(Status));
 
 		//
 		// Get the base address of Kernel32 and store it in KexData.

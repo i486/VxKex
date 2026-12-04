@@ -31,6 +31,18 @@ KXBASEAPI LONG WINAPI GetCurrentPackageId(
 	return APPMODEL_ERROR_NO_PACKAGE;
 }
 
+KXBASEAPI LONG WINAPI GetPackageId(
+	IN		HANDLE	ProcessHandle,
+	IN OUT	PULONG	BufferLength,
+	OUT		PUCHAR	Buffer OPTIONAL)
+{
+	if (!ProcessHandle || !BufferLength || *BufferLength && !Buffer) {
+		return ERROR_INVALID_PARAMETER;
+	}
+
+	return APPMODEL_ERROR_NO_PACKAGE;
+}
+
 KXBASEAPI LONG WINAPI GetPackageFullName(
 	IN		HANDLE	ProcessHandle,
 	IN OUT	PULONG	NameLength,

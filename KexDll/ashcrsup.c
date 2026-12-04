@@ -21,6 +21,7 @@
 //
 //     vxiiduu              16-Mar-2024  Initial creation.
 //     vxiiduu              29-Nov-2025  Detect Deno and Node.js as Chromium processes
+//     vxiiduu              22-Nov-2026  Add code to override SystemFunction036
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -61,6 +62,75 @@ NTSTATUS AshSetIsChromiumProcess(
 	//
 
 	Status = KexRtlInitializeKsec();
+	ASSERT (NT_SUCCESS(Status));
+
+	return Status;
+}
+
+STATIC BOOLEAN NTAPI Ext_SystemFunction036(
+	OUT	PVOID	RandomBuffer,
+	IN	ULONG	RandomBufferLength)
+{
+	NTSTATUS Status;
+
+	Status = KexRtlGenerateRandomData(RandomBuffer, RandomBufferLength);
+	ASSERT (NT_SUCCESS(Status));
+
+	return NT_SUCCESS(Status);
+}
+
+//
+// This function is called from the post-initialization APC in initapc.c.
+//
+// Firefox (which is detected as Chromium because it uses the Chromium sandbox)
+// requires this to avoid failing CoInitialize calls.
+//
+// The failure mode is ole32!CoInitialize -> rpcrt4!UuidCreate -> delay-loaded
+// SystemFunction036 from cryptbase.dll, which fails with STATUS_ACCESS_DENIED due
+// to an inability to communicate with KsecDD.
+//
+// We will pre-load cryptbase and override SystemFunction036 with our own one.
+//
+NTSTATUS AshOverrideCryptBaseRng(
+	VOID)
+{
+	NTSTATUS Status;
+	UNICODE_STRING DllName;
+	PVOID DllHandle;
+	ANSI_STRING ProcedureName;
+	BOOLEAN (NTAPI *SystemFunction036)(PVOID, ULONG);
+
+	RtlInitConstantUnicodeString(&DllName, L"cryptbase.dll");
+
+	Status = LdrLoadDll(
+		NULL,
+		NULL,
+		&DllName,
+		&DllHandle);
+
+	ASSERT (NT_SUCCESS(Status));
+	ASSERT (DllHandle != NULL);
+
+	if (!NT_SUCCESS(Status)) {
+		return Status;
+	}
+
+	RtlInitConstantAnsiString(&ProcedureName, "SystemFunction036");
+
+	Status = LdrGetProcedureAddress(
+		DllHandle,
+		&ProcedureName,
+		0,
+		(PPVOID) &SystemFunction036);
+
+	ASSERT (NT_SUCCESS(Status));
+	ASSERT (SystemFunction036 != NULL);
+
+	if (!NT_SUCCESS(Status)) {
+		return Status;
+	}
+
+	Status = KexHkInstallBasicHook(SystemFunction036, Ext_SystemFunction036, NULL);
 	ASSERT (NT_SUCCESS(Status));
 
 	return Status;

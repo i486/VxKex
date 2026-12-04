@@ -41,6 +41,25 @@ STATIC DWORD WINAPI KxCompMTAUsageIncrementerThread(
 	Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	ASSERT (SUCCEEDED(Result));
 
+	{ // DEBUG CODE, REMOVE
+		if (FAILED(Result)) {
+			Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+			ASSERT (SUCCEEDED(Result));
+			Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+			ASSERT (SUCCEEDED(Result));
+			Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+			ASSERT (SUCCEEDED(Result));
+			Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+			ASSERT (SUCCEEDED(Result));
+			Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+			ASSERT (SUCCEEDED(Result));
+			Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+			ASSERT (SUCCEEDED(Result));
+			Result = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+			ASSERT (SUCCEEDED(Result));
+		}
+	}
+
 	//
 	// Tell the thread that started us that we've finished initializing COM.
 	//

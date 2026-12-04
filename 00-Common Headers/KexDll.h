@@ -21,6 +21,10 @@
 //                                        KexIfeo.h.
 //     vxiiduu               23-Jun-2026  Add KexRtlSectionTableFromName.
 //     vxiiduu               30-Jun-2026  Fix WoA function name typos.
+//     vxiiduu               12-Nov-2026  Add NtSetInformationVirtualMemory
+//                                        Add KexRtlCountResidentPages
+//     vxiiduu               13-Nov-2026  Remove KexRtlCountResidentPages
+//     vxiiduu               14-Nov-2026  Get rid of ForEachArrayItem macro
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -95,6 +99,8 @@
 #define KEXDATA_FLAG_EXPLORER				512		// Indicates that this process is %SystemRoot%\explorer.exe
 #define KEXDATA_FLAG_MSI_SERVICE			1024	// Indicates MSIEXEC /V (Windows Installer service)
 #define KEXDATA_FLAG_CONDRV_EMULATION		2048	// ConDrv emulation is enabled (see ntcondrv.c)
+#define KEXDATA_FLAG_WDDM2					4096	// WDDM 2.0 has been detected on the system
+#define KEXDATA_FLAG_GODOT					8192	// Exe is a Godot game
 
 #define KEX_STRONGSPOOF_SHAREDUSERDATA	1
 #define KEX_STRONGSPOOF_REGISTRY		2
@@ -498,8 +504,6 @@ KEXAPI NTSTATUS NTAPI KexRtlRemoveUnicodeSubstring(
 #define KexRtlFillMemory(Destination, Length, Fill) __stosb((PUCHAR) (Destination), (Fill), (Length))
 #define KexRtlZeroMemory(Destination, Length) KexRtlFillMemory((Destination), (Length), 0)
 
-#define ForEachArrayItem(Array, Index) for (Index = 0; Index < ARRAYSIZE(Array); ++Index)
-
 #pragma endregion
 
 #pragma region KexLdr* functions
@@ -798,6 +802,14 @@ KEXAPI NTSTATUS NTAPI Ext_NtAssignProcessToJobObject(
 KEXAPI NTSTATUS NTAPI NtCompareObjects(
 	IN		HANDLE		FirstObject,
 	IN		HANDLE		SecondObject);
+
+KEXAPI NTSTATUS NTAPI NtSetInformationVirtualMemory(
+	IN		HANDLE								ProcessHandle,
+	IN		VIRTUAL_MEMORY_INFORMATION_CLASS	VmInformationClass,
+	IN		ULONG_PTR							NumberOfEntries,
+	IN		PMEMORY_RANGE_ENTRY					VirtualAddresses,
+	IN		PVOID								VmInformation,
+	IN		ULONG								VmInformationLength);
 #pragma endregion
 
 #pragma region KexNt* functions

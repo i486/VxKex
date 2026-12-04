@@ -128,6 +128,10 @@
 #    undef __cplusplus
 #  endif
 
+// A newer version of this enum is defined in KxBase.h
+#  define FILE_INFO_BY_HANDLE_CLASS WIN7_FILE_INFO_BY_HANDLE_CLASS
+#  define PFILE_INFO_BY_HANDLE_CLASS WIN7_PFILE_INFO_BY_HANDLE_CLASS
+
 // attempt to make vxkex build with newer sdk's as well.
 // no guarantees. if you install the win10 sdk and it doesn't build, tough luck.
 // don't ask me to make shit build on your windows 11 with newest SDK.
@@ -137,6 +141,9 @@
 #  include <Windows.h>
 #  include <NtDll.h>
 #  include <StdArg.h>
+
+#  undef FILE_INFO_BY_HANDLE_CLASS
+#  undef PFILE_INFO_BY_HANDLE_CLASS
 
 #  ifdef KEX_TARGET_TYPE_SYS
 #    include <NtKrnl.h>
@@ -203,6 +210,7 @@
 #  define leave __leave
 #  define throw(Status) RtlRaiseStatus(Status)
 #  define asm __asm
+#  define alignof __alignof
 
 #  ifndef until
 #    define until(Condition) while (!(Condition))
@@ -216,9 +224,22 @@
 #  define ByteSwap64 _byteswap_uint64
 #  define ByteSwap24(x) (ByteSwap32((ULONG)(x)) >> 8)
 
+// prefer this to using PopulationCount since it works on core2 and older as well
+#  define IsPowerOfTwo(x) ((x) > 0 && (((x) & ((x) - 1)) == 0))
+
+#  ifdef __INTELLISENSE__
+#    define __popcnt64(x) (0)
+#  endif
+
 #  define PopulationCount16 __popcnt16
 #  define PopulationCount __popcnt
 #  define PopulationCount64 __popcnt64
+
+#  ifdef _M_X64
+#    define PopulationCountPointer __popcnt64
+#  else
+#    define PopulationCountPointer __popcnt
+#  endif
 
 #  define InterlockedIncrement _InterlockedIncrement
 #  define InterlockedIncrement16 _InterlockedIncrement16

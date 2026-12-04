@@ -38,7 +38,7 @@
     <ClCompile Include="regqval.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="token.c">
+    <ClCompile Include="regeval.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

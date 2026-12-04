@@ -277,3 +277,22 @@ KXCOMAPI HRESULT WINAPI RoGetErrorReportingFlags(
 	*Flags = WinRTErrorFlags;
 	return S_OK;
 }
+
+KXCOMAPI HRESULT WINAPI RoGetMatchingRestrictedErrorInfo(
+	IN	HRESULT					ResultIn,
+	OUT	IRestrictedErrorInfo	**ppRestrictedErrorInfo)
+{
+	if (ppRestrictedErrorInfo == NULL) {
+		return E_POINTER;
+	}
+
+	*ppRestrictedErrorInfo = NULL;
+	return E_NOTIMPL;
+}
+
+KXCOMAPI HRESULT WINAPI RoReportFailedDelegate(
+	IN	IUnknown				*punkDelegate,
+	IN	IRestrictedErrorInfo	*pRestrictedErrorInfo)
+{
+	return E_NOTIMPL;
+}

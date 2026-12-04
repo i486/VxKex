@@ -184,7 +184,7 @@ STATIC CONST BYTE KexpNtOpenKeyHook32[] = {
 //		dw			0x3A	; MaximumLength
 //		dd			0		; (padding)
 //		dq			0		; pointer, gets filled out by code
-// .PropagationVirtualKeyString
+// .PropagationVirtualKeyString:
 // ; {VxKexPropagationVirtualKey}
 //		dw			'{','V','x','K','e','x','P','r','o','p','a','g','a','t'
 //		dw			'i','o','n','V','i','r','t','u','a','l','K','e','y','}',0
@@ -442,6 +442,28 @@ KEXAPI NTSTATUS NTAPI KexInitializePropagation(
 	if (KexData->IfeoParameters.DisableForChild) {
 		KexLogInformationEvent(L"Not enabling propagation due to user preferences.");
 		return STATUS_USER_DISABLED;
+	}
+
+	//
+	// APPSPECIFICHACK: Disable propagation for Firefox because it is broken with
+	// content sandbox level 8 and higher (the default is 9).
+	//
+	// The NtOpenKey hook is responsible. Fixing this properly would require a
+	// propagation method that does not hook NtOpenKey, which is possible but requires
+	// a lot of research, which is not worth it for Firefox.
+	//
+
+	unless (KexData->IfeoParameters.DisableAppSpecific) {
+		// Pale moon is not included in this list because it already works without VxKex,
+		// and it does not actually run with VxKex (user32 imm32 load order issue).
+		if (AshExeBaseNameIs(L"firefox.exe") ||
+			AshExeBaseNameIs(L"librewolf.exe") ||
+			AshExeBaseNameIs(L"waterfox.exe") ||
+			AshExeBaseNameIs(L"floorp.exe")) {
+
+			KexLogInformationEvent(L"Propagation disabled for Firefox");
+			return STATUS_SKIPPED;
+		}
 	}
 
 	//
@@ -1237,6 +1259,7 @@ BailOut:
 
 	unless (ThreadFlags & THREAD_CREATE_FLAGS_CREATE_SUSPENDED) {
 		Status = NtResumeThread(*ThreadHandle, NULL);
+		ASSERT (NT_SUCCESS(Status));
 
 		if (!NT_SUCCESS(Status)) {
 			KexLogWarningEvent(

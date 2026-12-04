@@ -120,6 +120,7 @@ EXPORTS
 	NtCompareObjects
 	NtWaitForAlertByThreadId
 	NtAlertThreadByThreadId
+	NtSetInformationVirtualMemory
 
 	Ext_NtQueryInformationThread
 	Ext_NtSetInformationThread

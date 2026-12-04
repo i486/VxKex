@@ -26,6 +26,11 @@
 //                                       detection.
 //     vxiiduu              28-Jun-2026  Add Godot detection and app specific
 //                                       hack to disable Vulkan.
+//     vxiiduu              14-Nov-2026  Remove DirectX rewrites if WDDM2
+//                                       backport is installed on the system.
+//     vxiiduu              02-Dec-2026  Change Godot ASH to set a flag instead.
+//                                       Vulkan dll blocking moved to ashdetec.c
+//                                       and dllnotif.c
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -89,11 +94,18 @@ STATIC BOOLEAN AshIsZigImage(
 VOID AshInitialize(
 	VOID)
 {
+	NTSTATUS Status;
 	UNICODE_STRING VariableName;
 	UNICODE_STRING VariableValue;
 
 	if (KexData->IfeoParameters.DisableAppSpecific) {
-		return;
+		if (KexData->Flags & KEXDATA_FLAG_WDDM2) {
+			// WDDM2 is a special case because it's not really an "app" but a system-wide
+			// extension. Breaking it because of "no app specific hacks" is unhelpful.
+			goto Wddm2Installed;
+		} else {
+			return;
+		}
 	}
 
 	if (!(KexData->Flags & KEXDATA_FLAG_QT6) &&
@@ -111,18 +123,12 @@ VOID AshInitialize(
 	if (AshIsGodotImage(NtCurrentPeb()->ImageBaseAddress)) {
 		//
 		// APPSPECIFICHACK: Godot games use Vulkan, which can cause crashes on some
-		// Intel graphics drivers. We will disable Vulkan and force the game engine
-		// to use OpenGL instead.
+		// Intel graphics drivers. Set a flag so that we can block the load of the
+		// Intel Vulkan driver later.
 		//
 
 		KexLogInformationEvent(L"App-Specific Hack applied for Godot");
-		
-		RtlInitConstantUnicodeString(&VariableName, L"VK_ICD_FILENAMES");
-		RtlInitConstantUnicodeString(&VariableValue, L":null:");
-		RtlSetEnvironmentVariable(NULL, &VariableName, &VariableValue);
-
-		RtlInitConstantUnicodeString(&VariableName, L"VK_DRIVER_FILES");
-		RtlSetEnvironmentVariable(NULL, &VariableName, &VariableValue);
+		KexData->Flags |= KEXDATA_FLAG_GODOT;
 	}
 
 	if (AshIsZigImage(NtCurrentPeb()->ImageBaseAddress)) {
@@ -157,7 +163,6 @@ VOID AshInitialize(
 			RtlSetEnvironmentVariable(NULL, &VariableName, &VariableValue);
 		}
 	} else if (AshExeBaseNameIs(L"cavalry.exe")) {
-		NTSTATUS Status;
 		UNICODE_STRING RewriteEntry;
 
 		//
@@ -180,7 +185,6 @@ VOID AshInitialize(
 	} else if (KexRtlCurrentProcessBitness() == 64 &&
 			   AshExeBaseNameIs(L"NieR Replicant ver.1.22474487139.exe")) {
 
-		NTSTATUS Status;
 		UNICODE_STRING RewriteEntry;
 
 		//
@@ -200,4 +204,36 @@ VOID AshInitialize(
 
 	// APPSPECIFICHACK: Detect Chromium based on EXE exports.
 	AshPerformChromiumDetectionFromModuleExports(NtCurrentPeb()->ImageBaseAddress);
+
+	//
+	// Avoid conflicting with the Windows 7 WDDM2 backport by eazyblack. If it's installed,
+	// remove DirectX-related DLL rewrites.
+	//
+	// This is run after all other ASH code so that it can remove entries added on a per-
+	// program basis as well.
+	//
+
+	if (KexData->Flags & KEXDATA_FLAG_WDDM2) {
+		STATIC CONST UNICODE_STRING Wddm2DoNotRewriteDlls[] = {
+			RTL_CONSTANT_STRING(L"d3d11"),
+			RTL_CONSTANT_STRING(L"d3d12"),
+			RTL_CONSTANT_STRING(L"dxgi"),
+			RTL_CONSTANT_STRING(L"d2d1"),
+			RTL_CONSTANT_STRING(L"DWrite"),
+		};
+
+		ULONG Index;
+
+Wddm2Installed:
+		for (Index = 0; Index < ARRAYSIZE(Wddm2DoNotRewriteDlls); ++Index) {
+			Status = KexRemoveDllRewriteEntry(&Wddm2DoNotRewriteDlls[Index]);
+			ASSERT (NT_SUCCESS(Status) || Status == STATUS_STRING_MAPPER_ENTRY_NOT_FOUND);
+
+			if (NT_SUCCESS(Status)) {
+				KexLogDebugEvent(
+					L"Removed %wZ.dll from rewrite list due to presence of WDDM 2.0",
+					&Wddm2DoNotRewriteDlls[Index]);
+			}
+		}
+	}
 }

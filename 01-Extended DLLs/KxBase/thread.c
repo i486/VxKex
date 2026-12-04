@@ -19,6 +19,8 @@
 //                                        GetSystemCpuSetInformation from dotexe
 //     vxiiduu               13-Aug-2026  Fake success of SetThreadInformation
 //                                        with ThreadPowerThrottling.
+//     vxiiduu               29-Nov-2026  Enhance GetSystemCpuSetInformation to
+//                                        be compatible with Firefox
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -352,6 +354,33 @@ KXBASEAPI BOOL WINAPI GetSystemCpuSetInformation(
 	HANDLE	Process,
 	ULONG	Flags)
 {
-	SetLastError(ERROR_NOT_SUPPORTED);
-	return FALSE;
+	NTSTATUS Status;
+
+	// It is important to set this to 0 even if the function fails.
+	// Firefox does not check the return value from this function and depends
+	// on the value of *ReturnedLength.
+	*ReturnedLength = 0;
+
+	if (Flags != 0) {
+		RtlSetLastWin32Error(ERROR_INVALID_PARAMETER);
+		return FALSE;
+	}
+
+	// This call will always fail on Win7 due to the lack of support for the requested
+	// info class (SystemCpuSetInformation). If we later add support we can change to
+	// using an Ext_ variant of the syscall.
+	Status = NtQuerySystemInformationEx(
+		SystemCpuSetInformation,
+		&Process,
+		sizeof(Process),
+		Information,
+		BufferLength,
+		ReturnedLength);
+
+	if (!NT_SUCCESS(Status)) {
+		BaseSetLastNTError(Status);
+		return FALSE;
+	}
+
+	return TRUE;
 }

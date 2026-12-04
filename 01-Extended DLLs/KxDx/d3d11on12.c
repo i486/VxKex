@@ -14,7 +14,7 @@ KXDXAPI HRESULT WINAPI D3D11On12CreateDevice(
 	OUT		ID3D11DeviceContext			**ppImmediateContext OPTIONAL,
 	OUT		D3D_FEATURE_LEVEL			*pChosenFeatureLevel OPTIONAL)
 {
-	KexLogWarningEvent(L"Unsupported function D3D11On12CreateDevice called");
+	KexLogUnimplementedFunctionEvent();
 	KexDebugCheckpoint();
 
 	return E_NOTIMPL;

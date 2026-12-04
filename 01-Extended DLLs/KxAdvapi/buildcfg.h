@@ -39,6 +39,7 @@
 #define KXADVAPI
 
 #pragma comment(lib, "KexDll.lib")
+#pragma comment(lib, "KexPathCch.lib")
 
 #define KEX_COMPONENT L"KxAdvapi"
 #define KEX_ENV_WIN32

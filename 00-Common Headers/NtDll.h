@@ -1176,31 +1176,58 @@ typedef struct _RTL_PROCESS_MODULES {
 
 typedef enum _MEMINFOCLASS {
 	MemoryBasicInformation,				// MEMORY_BASIC_INFORMATION
-	MemoryWorkingSetInformation,		// ULONG_PTR
+	MemoryWorkingSetInformation,		// MEMORY_WORKING_SET_INFORMATION
 	MemoryMappedFilenameInformation,	// UNICODE_STRING followed by a buffer to store the filename
 	MemoryRegionInformation,			// MEMORY_REGION_INFORMATION
-	MemoryWorkingSetExInformation		// MEMORY_WORKING_SET_EX_INFORMATION
+	MemoryWorkingSetExInformation		// MEMORY_WORKING_SET_EX_INFORMATION[] (in/out)
 } MEMINFOCLASS;
 
+#if 0
+// Already defined in WinNT.h. Present here for documentation purposes
+typedef struct _MEMORY_BASIC_INFORMATION {
+	// BaseAddress parameter of NtQueryVirtualMemory, rounded down to the nearest
+	// page boundary.
+	PVOID	BaseAddress;
+
+	// Start address of the allocation or mapped view which contains BaseAddress.
+	// If State is MEM_FREE, AllocationBase is NULL.
+	PVOID	AllocationBase;
+
+	// Page protection of the allocation or mapped view at the time it was created.
+	// It is not updated when VirtualProtect etc. is called on the memory.
+	DWORD	AllocationProtect;
+
+	// Number of bytes starting from BaseAddress which have the same State and same
+	// Protect.
+	SIZE_T	RegionSize;
+
+	// MEM_FREE, MEM_RESERVE, or MEM_COMMIT.
+	DWORD	State;
+
+	// PAGE_* page protection constant. May be combined with any of PAGE_GUARD,
+	// PAGE_NOCACHE, or PAGE_WRITECOMBINE.
+	DWORD	Protect;
+
+	// MEM_PRIVATE, MEM_MAPPED or MEM_IMAGE.
+	DWORD	Type;
+} TYPEDEF_TYPE_NAME(MEMORY_BASIC_INFORMATION);
+#endif
+
 typedef struct _MEMORY_REGION_INFORMATION {
-	PVOID								AllocationBase;
-	PVOID								AllocationProtect;
+	// Same as AllocationBase from MEMORY_BASIC_INFORMATION.
+	PVOID				AllocationBase;
 
-	union {
-		ULONG							RegionType;
+	// Same as AllocationProtect from MEMORY_BASIC_INFORMATION.
+	ULONG				AllocationProtect;
 
-		struct {
-			UCHAR						Private:1;
-			UCHAR						MappedDataFile:1;
-			UCHAR						MappedImage:1;
-			UCHAR						MappedPageFile:1;
-			UCHAR						MappedPhysical:1;
-			UCHAR						DirectMapped:1;
-			ULONG						Reserved:26;
-		};
-	};
+	// Same as Type from MEMORY_BASIC_INFORMATION.
+	ULONG				RegionType;
 
-	SIZE_T								RegionSize; 
+	// Number of bytes starting from AllocationBase.
+	// Represents the entire size of the original memory allocation or
+	// mapped section view. This is a significant difference from RegionSize
+	// in MEMORY_BASIC_INFORMATION.
+	SIZE_T				RegionSize; 
 } TYPEDEF_TYPE_NAME(MEMORY_REGION_INFORMATION);
 
 typedef struct _MEMORY_RANGE_ENTRY {
@@ -1213,13 +1240,13 @@ typedef struct _MEMORY_WORKING_SET_EX_INFORMATION {
 
 	union {
 		struct {
-		    ULONG_PTR Valid				: 1;
+		    ULONG_PTR Valid				: 1;	// Page is resident in physical memory
 			ULONG_PTR ShareCount		: 3;
-			ULONG_PTR Win32Protection	: 11;
-			ULONG_PTR Shared			: 1;
-			ULONG_PTR Node				: 6;
-			ULONG_PTR Locked			: 1;
-			ULONG_PTR LargePage			: 1;
+			ULONG_PTR Win32Protection	: 11;	// PAGE_*
+			ULONG_PTR Shared			: 1;	// indicates page is a mapped section
+			ULONG_PTR Node				: 6;	// NUMA node number
+			ULONG_PTR Locked			: 1;	// been VirtualLock'd
+			ULONG_PTR LargePage			: 1;	// Is large pages (2MB)
 			ULONG_PTR Priority			: 3;
 		};
 
@@ -2854,6 +2881,10 @@ typedef enum _IO_PRIORITY_HINT {
 	MaxIoPriorityTypes
 } IO_PRIORITY_HINT;
 
+typedef struct DECLSPEC_ALIGN(8) _FILE_IO_PRIORITY_HINT_INFORMATION {
+	IO_PRIORITY_HINT	PriorityHint;
+} TYPEDEF_TYPE_NAME(FILE_IO_PRIORITY_HINT_INFORMATION);
+
 typedef struct _VM_COUNTERS {
 	SIZE_T	PeakVirtualSize;
 	SIZE_T	VirtualSize;
@@ -3221,6 +3252,23 @@ NTSYSCALLAPI NTSTATUS NTAPI NtUnmapViewOfSection(
 	IN		HANDLE		ProcessHandle,
 	IN		PVOID		BaseAddress OPTIONAL);
 
+//
+// ProcessHandle
+//   PROCESS_QUERY_INFORMATION access right is required.
+//   An attempt to access a process that has been terminated returns
+//   STATUS_PROCESS_IS_TERMINATING.
+//
+// BaseAddress
+//   Required for MemoryBasicInformation, MemoryMappedFilenameInformation,
+//   and MemoryRegionInformation.
+//   For MemoryWorkingSetInformation and MemoryWorkingSetExInformation, this
+//   parameter is not used and should be NULL.
+//
+// MemoryInformationClass
+//   One of the enumeration values in MEMINFOCLASS.
+//   See the comment above the enum for more info.
+//   Windows 7 supports up to MemoryWorkingSetExInformation.
+//
 NTSYSCALLAPI NTSTATUS NTAPI NtQueryVirtualMemory(
 	IN		HANDLE			ProcessHandle,
 	IN		PVOID			BaseAddress OPTIONAL,
@@ -3982,18 +4030,6 @@ NTSYSCALLAPI NTSTATUS NTAPI NtSetContextThread(
 NTSYSCALLAPI NTSTATUS NTAPI NtGetContextThread(
 	IN		HANDLE			ThreadHandle,
 	IN OUT	PCONTEXT		ThreadContext);
-
-#pragma endregion
-
-#pragma region Nt* function declarations (not in Windows 7)
-
-NTSYSCALLAPI NTSTATUS NTAPI NtSetInformationVirtualMemory(
-	IN		HANDLE								ProcessHandle,
-	IN		VIRTUAL_MEMORY_INFORMATION_CLASS	VmInformationClass,
-	IN		ULONG_PTR							NumberOfEntries,
-	IN		PMEMORY_RANGE_ENTRY					VirtualAddresses,
-	IN		PVOID								VmInformation,
-	IN		ULONG								VmInformationLength);
 
 #pragma endregion
 
@@ -4956,6 +4992,13 @@ NTSYSAPI ULONG NTAPI DbgPrintEx(
 	IN	...);
 #pragma endregion
 
+#pragma region Tp* function declarations
+NTSYSAPI NTSTATUS NTAPI TpSimpleTryPost(
+	IN	PTP_SIMPLE_CALLBACK		Callback,
+	IN	PVOID					Context OPTIONAL,
+	IN	PTP_CALLBACK_ENVIRON	Environment OPTIONAL);
+#pragma endregion
+
 #pragma region Function-like Macros
 
 #define WELL_FORMED_UNICODE_STRING(s) ((s) != NULL && !((s)->Length & 1) && !((s)->MaximumLength & 1) && ((s)->Length <= (s)->MaximumLength))
@@ -4984,12 +5027,6 @@ NTSYSAPI ULONG NTAPI DbgPrintEx(
 
 #define ARGUMENT_PRESENT(Argument) (!!(Argument))
 
-#ifndef __INTELLISENSE__
-#  define ForEachListEntry(pListHead, pListEntry) for (((PLIST_ENTRY) (pListEntry)) = (pListHead)->Flink; ((PLIST_ENTRY) (pListEntry)) != (pListHead); ((PLIST_ENTRY) (pListEntry)) = ((PLIST_ENTRY) (pListEntry))->Flink)
-#else
-#  define ForEachListEntry(pListHead, pListEntry)
-#endif
-
 #define RtlProcessHeap() (NtCurrentPeb()->ProcessHeap)
 #define GetProcessHeap RtlProcessHeap
 #define HeapAlloc RtlAllocateHeap
@@ -5011,6 +5048,9 @@ NTSYSAPI ULONG NTAPI DbgPrintEx(
 	 (UnicodeString)->Length = 0, \
 	 (UnicodeString)->MaximumLength = RTL_FIELD_SIZE(TEB, StaticUnicodeBuffer))
 #define RtlInitEmptyAnsiStringFromTeb(AnsiString) RtlInitEmptyUnicodeStringFromTeb(AnsiString)
+
+#define RtlEqualLuid(Luid1, Luid2) \
+	(((Luid1)->LowPart == (Luid2)->LowPart) && ((Luid1)->HighPart == (Luid2)->HighPart))
 
 #define HASH_ENTRY_KEY(x) ((x)->Signature)
 

@@ -9,10 +9,13 @@ BOOL WINAPI DllMain(
 	IN	PCONTEXT	Context)
 {
 	if (Reason == DLL_PROCESS_ATTACH) {
-		LdrDisableThreadCalloutsForDll(DllBase);
+		NTSTATUS Status;
 
-		KexDataInitialize(&KexData);
-		KexLogDebugEvent(L"DllMain called with DLL_PROCESS_ATTACH");
+		Status = LdrDisableThreadCalloutsForDll(DllBase);
+		ASSERT (NT_SUCCESS(Status));
+
+		Status = KexDataInitialize(&KexData);
+		ASSERT (NT_SUCCESS(Status));
 	}
 
 	return TRUE;

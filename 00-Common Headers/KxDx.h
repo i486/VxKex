@@ -11,7 +11,6 @@ typedef enum DXGI_FORMAT DXGI_FORMAT;
 #include <dxgi.h>
 #include <dxgitype.h>
 #include <d3d9types.h>
-#include <d2d1.h>
 
 //
 // Structure & enum
@@ -188,6 +187,85 @@ typedef enum DXGI_FORMAT {
 } TYPEDEF_TYPE_NAME(DXGI_FORMAT);
 
 typedef D3DCOLORVALUE DXGI_RGBA;
+
+typedef enum {
+	DXGI_FEATURE_PRESENT_ALLOW_TEARING = 0
+} DXGI_FEATURE;
+
+typedef enum {
+	DXGI_GPU_PREFERENCE_UNSPECIFIED = 0,
+	DXGI_GPU_PREFERENCE_MINIMUM_POWER,
+	DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE
+} DXGI_GPU_PREFERENCE;
+
+typedef enum {
+	DXGI_GRAPHICS_PREEMPTION_DMA_BUFFER_BOUNDARY = 0,
+	DXGI_GRAPHICS_PREEMPTION_PRIMITIVE_BOUNDARY = 1,
+	DXGI_GRAPHICS_PREEMPTION_TRIANGLE_BOUNDARY = 2,
+	DXGI_GRAPHICS_PREEMPTION_PIXEL_BOUNDARY = 3,
+	DXGI_GRAPHICS_PREEMPTION_INSTRUCTION_BOUNDARY = 4
+} DXGI_GRAPHICS_PREEMPTION_GRANULARITY;
+
+typedef enum {
+	DXGI_COMPUTE_PREEMPTION_DMA_BUFFER_BOUNDARY = 0,
+	DXGI_COMPUTE_PREEMPTION_DISPATCH_BOUNDARY = 1,
+	DXGI_COMPUTE_PREEMPTION_THREAD_GROUP_BOUNDARY = 2,
+	DXGI_COMPUTE_PREEMPTION_THREAD_BOUNDARY = 3,
+	DXGI_COMPUTE_PREEMPTION_INSTRUCTION_BOUNDARY = 4
+} DXGI_COMPUTE_PREEMPTION_GRANULARITY;
+
+typedef struct {
+	WCHAR									Description[128];
+	UINT									VendorId;
+	UINT									DeviceId;
+	UINT									SubSysId;
+	UINT									Revision;
+	SIZE_T									DedicatedVideoMemory;
+	SIZE_T									DedicatedSystemMemory;
+	SIZE_T									SharedSystemMemory;
+	LUID									AdapterLuid;
+	UINT									Flags;
+	DXGI_GRAPHICS_PREEMPTION_GRANULARITY	GraphicsPreemptionGranularity;
+	DXGI_COMPUTE_PREEMPTION_GRANULARITY		ComputePreemptionGranularity;
+} TYPEDEF_TYPE_NAME(DXGI_ADAPTER_DESC2);
+
+typedef enum {
+	DXGI_ADAPTER_FLAG3_NONE = 0,
+	DXGI_ADAPTER_FLAG3_REMOTE = 1,
+	DXGI_ADAPTER_FLAG3_SOFTWARE = 2,
+	DXGI_ADAPTER_FLAG3_ACG_COMPATIBLE = 4,
+	DXGI_ADAPTER_FLAG3_SUPPORT_MONITORED_FENCES = 8,
+	DXGI_ADAPTER_FLAG3_SUPPORT_NON_MONITORED_FENCES = 0x10,
+	DXGI_ADAPTER_FLAG3_KEYED_MUTEX_CONFORMANCE = 0x20,
+	DXGI_ADAPTER_FLAG3_FORCE_DWORD = 0xffffffff
+} DXGI_ADAPTER_FLAG3;
+
+typedef struct {
+	WCHAR									Description[128];
+	UINT									VendorId;
+	UINT									DeviceId;
+	UINT									SubSysId;
+	UINT									Revision;
+	SIZE_T									DedicatedVideoMemory;
+	SIZE_T									DedicatedSystemMemory;
+	SIZE_T									SharedSystemMemory;
+	LUID									AdapterLuid;
+	DXGI_ADAPTER_FLAG3						Flags;
+	DXGI_GRAPHICS_PREEMPTION_GRANULARITY	GraphicsPreemptionGranularity;
+	DXGI_COMPUTE_PREEMPTION_GRANULARITY		ComputePreemptionGranularity;
+} TYPEDEF_TYPE_NAME(DXGI_ADAPTER_DESC3);
+
+typedef enum {
+	DXGI_MEMORY_SEGMENT_GROUP_LOCAL = 0,
+	DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL = 1
+} DXGI_MEMORY_SEGMENT_GROUP;
+
+typedef struct {
+	UINT64 Budget;
+	UINT64 CurrentUsage;
+	UINT64 AvailableForReservation;
+	UINT64 CurrentReservation;
+} TYPEDEF_TYPE_NAME(DXGI_QUERY_VIDEO_MEMORY_INFO);
 
 //
 // IDXGISwapChain1
@@ -650,239 +728,8 @@ interface IDXGIFactory2
     ( (This)->lpVtbl -> CreateSwapChainForComposition(This,pDevice,pDesc,pRestrictToOutput,ppSwapChain) )
 
 //
-// IDXGIFactory3 (Win8.1+)
-//
-
-typedef interface IDXGIFactory3 IDXGIFactory3;
-
-typedef struct {
-	IDXGIFactory2Vtbl Base;
-
-	ULONG (STDMETHODCALLTYPE *GetCreationFlags)(IDXGIFactory3 *This);
-} IDXGIFactory3Vtbl;
-
-interface IDXGIFactory3 {
-	IDXGIFactory3Vtbl *lpVtbl;
-};
-
-//
-// IDXGIFactory4 (Win10+?)
-//
-
-typedef interface IDXGIFactory4 IDXGIFactory4;
-
-typedef struct {
-	IDXGIFactory3Vtbl Base;
-
-	HRESULT (STDMETHODCALLTYPE *EnumAdapterByLuid)(IDXGIFactory4 *This, LUID AdapterLuid, REFIID RefIID, PPVOID Adapter);
-	HRESULT (STDMETHODCALLTYPE *EnumWarpAdapter)(IDXGIFactory4 *This, REFIID RefIID, PPVOID Adapter);
-} IDXGIFactory4Vtbl;
-
-interface IDXGIFactory4 {
-	IDXGIFactory4Vtbl *lpVtbl;
-};
-
-//
-// IDXGIFactory5 (Win10+)
-//
-
-typedef enum {
-	DXGI_FEATURE_PRESENT_ALLOW_TEARING = 0
-} DXGI_FEATURE;
-
-typedef interface IDXGIFactory5 IDXGIFactory5;
-
-typedef struct {
-	IDXGIFactory4Vtbl Base;
-
-	HRESULT (STDMETHODCALLTYPE *CheckFeatureSupport)(IDXGIFactory5 *This, DXGI_FEATURE Feature, PVOID FeatureSupportData, ULONG FeatureSupportDataSize);
-} IDXGIFactory5Vtbl;
-
-interface IDXGIFactory5 {
-	IDXGIFactory5Vtbl *lpVtbl;
-};
-
-//
-// IDXGIFactory6 (Win10+)
-//
-
-typedef enum {
-	DXGI_GPU_PREFERENCE_UNSPECIFIED = 0,
-	DXGI_GPU_PREFERENCE_MINIMUM_POWER,
-	DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE
-} DXGI_GPU_PREFERENCE;
-
-typedef interface IDXGIFactory6 IDXGIFactory6;
-
-typedef struct {
-	IDXGIFactory5Vtbl Base;
-
-	HRESULT (STDMETHODCALLTYPE *EnumAdapterByGpuPreference)(IDXGIFactory6 *This, ULONG AdapterNumber, DXGI_GPU_PREFERENCE Preference, REFIID RefIID, PPVOID Adapter);
-} IDXGIFactory6Vtbl;
-
-interface IDXGIFactory6 {
-	IDXGIFactory6Vtbl *lpVtbl;
-};
-
-//
-// IDXGIFactory7 (Win10+)
-//
-
-typedef interface IDXGIFactory7 IDXGIFactory7;
-
-typedef struct {
-	IDXGIFactory6Vtbl Base;
-
-	HRESULT (STDMETHODCALLTYPE *RegisterAdaptersChangedEvent)(IDXGIFactory7 *This, HANDLE Event, PULONG Cookie);
-	HRESULT (STDMETHODCALLTYPE *UnregisterAdaptersChangedEvent)(IDXGIFactory7 *This, ULONG Cookie);
-} IDXGIFactory7Vtbl;
-
-interface IDXGIFactory7 {
-	IDXGIFactory7Vtbl *lpVtbl;
-};
-
-//
-// ID2D1Device (Win7 w/Platform Update)
-//
-
-typedef interface ID2D1Device ID2D1Device;
-
-typedef struct {
-	ID2D1ResourceVtbl Base;
-
-	// WARNING: All of these methods are incorrect. They take extra parameters beyond what
-	// is defined here. If you ever want to call them, you need to fill out the correct parameters.
-	HRESULT (STDMETHODCALLTYPE *CreateDeviceContext)(ID2D1Device *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *CreatePrintControl)(ID2D1Device *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *SetMaximumTextureMemory)(ID2D1Device *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *GetMaximumTextureMemory)(ID2D1Device *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *ClearResources)(ID2D1Device *DoNotUse);
-} ID2D1DeviceVtbl;
-
-interface ID2D1Device {
-	ID2D1DeviceVtbl *lpVtbl;
-};
-
-//
-// ID2D1Factory1 (Win7 w/Platform Update)
-//
-
-typedef interface ID2D1Factory1 ID2D1Factory1;
-
-typedef struct {
-	ID2D1FactoryVtbl Base;
-
-	HRESULT (STDMETHODCALLTYPE *CreateDevice)(ID2D1Factory1 *This, IDXGIDevice *DXGIDevice, ID2D1Device **D2D1Device);
-
-	// WARNING: All of these methods are incorrect. They take extra parameters beyond what
-	// is defined here. If you ever want to call them, you need to fill out the correct parameters.
-	HRESULT (STDMETHODCALLTYPE *CreateStrokeStyle)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *CreatePathGeometry)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *CreateDrawingStateBlock)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *CreateGdiMetafile)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *RegisterEffectFromStream)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *RegisterEffectFromString)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *UnregisterEffect)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *GetRegisteredEffects)(ID2D1Factory1 *DoNotUse);
-	HRESULT (STDMETHODCALLTYPE *GetEffectProperties)(ID2D1Factory1 *DoNotUse);
-} ID2D1Factory1Vtbl;
-
-interface ID2D1Factory1 {
-	ID2D1Factory1Vtbl *lpVtbl;
-};
-
-//
-// ID2D1Device1 (Win8.1+)
-//
-
-typedef interface ID2D1Device1 ID2D1Device1;
-
-typedef enum {
-	D2D1_RENDERING_PRIORITY_NORMAL,
-	D2D1_RENDERING_PRIORITY_LOW
-} D2D1_RENDERING_PRIORITY;
-
-typedef struct {
-	ID2D1DeviceVtbl Base;
-
-	D2D1_RENDERING_PRIORITY (STDMETHODCALLTYPE *GetRenderingPriority)(ID2D1Device1 *This);
-	VOID (STDMETHODCALLTYPE *SetRenderingPriority)(ID2D1Device1 *This, D2D1_RENDERING_PRIORITY RenderingPriority);
-
-	// Not the real data types. Unimplemented.
-	HRESULT (STDMETHODCALLTYPE *CreateDeviceContext)(ID2D1Device1 *This, ULONG Options, PPVOID DeviceContext);
-} ID2D1Device1Vtbl;
-
-interface ID2D1Device1 {
-	ID2D1Device1Vtbl		*lpVtbl;
-};
-
-//
-// ID2D1Factory2 (Win8.1+)
-//
-
-typedef interface ID2D1Factory2 ID2D1Factory2;
-
-typedef struct {
-	ID2D1Factory1Vtbl Base;
-
-	HRESULT (STDMETHODCALLTYPE *CreateDevice)(ID2D1Factory2 *This, IDXGIDevice *DXGIDevice, ID2D1Device1 **D2D1Device);
-} ID2D1Factory2Vtbl;
-
-interface ID2D1Factory2 {
-	ID2D1Factory2Vtbl	*lpVtbl;
-};
-
-//
-// IDXGIFactoryMedia (Win8.1+)
-//
-
-typedef interface IDXGIFactoryMedia IDXGIFactoryMedia;
-
-typedef struct {
-	IUnknownVtbl Base;
-
-	HRESULT (STDMETHODCALLTYPE *CreateSwapChainForCompositionSurfaceHandle)(IDXGIFactoryMedia *This, IUnknown *Device, HANDLE Surface, CONST DXGI_SWAP_CHAIN_DESC1 *Desc, IDXGIOutput *RestrictToOutput, IDXGISwapChain1 **SwapChain);
-	HRESULT (STDMETHODCALLTYPE *CreateDecodeSwapChainForCompositionSurfaceHandle)(IDXGIFactoryMedia *This, IUnknown *Device, HANDLE Surface, PVOID Desc, IDXGIResource *YuvDecodeBuffers, IDXGIOutput *RestrictToOutput, IUnknown **SwapChain);
-} IDXGIFactoryMediaVtbl;
-
-interface IDXGIFactoryMedia {
-	IDXGIFactoryMediaVtbl *lpVtbl;
-};
-
-//
 // IDXGIAdapter2 (Win7 with Platform Update)
 //
-
-typedef enum {
-	DXGI_GRAPHICS_PREEMPTION_DMA_BUFFER_BOUNDARY = 0,
-	DXGI_GRAPHICS_PREEMPTION_PRIMITIVE_BOUNDARY = 1,
-	DXGI_GRAPHICS_PREEMPTION_TRIANGLE_BOUNDARY = 2,
-	DXGI_GRAPHICS_PREEMPTION_PIXEL_BOUNDARY = 3,
-	DXGI_GRAPHICS_PREEMPTION_INSTRUCTION_BOUNDARY = 4
-} DXGI_GRAPHICS_PREEMPTION_GRANULARITY;
-
-typedef enum {
-	DXGI_COMPUTE_PREEMPTION_DMA_BUFFER_BOUNDARY = 0,
-	DXGI_COMPUTE_PREEMPTION_DISPATCH_BOUNDARY = 1,
-	DXGI_COMPUTE_PREEMPTION_THREAD_GROUP_BOUNDARY = 2,
-	DXGI_COMPUTE_PREEMPTION_THREAD_BOUNDARY = 3,
-	DXGI_COMPUTE_PREEMPTION_INSTRUCTION_BOUNDARY = 4
-} DXGI_COMPUTE_PREEMPTION_GRANULARITY;
-
-typedef struct {
-	WCHAR									Description[128];
-	UINT									VendorId;
-	UINT									DeviceId;
-	UINT									SubSysId;
-	UINT									Revision;
-	SIZE_T									DedicatedVideoMemory;
-	SIZE_T									DedicatedSystemMemory;
-	SIZE_T									SharedSystemMemory;
-	LUID									AdapterLuid;
-	UINT									Flags;
-	DXGI_GRAPHICS_PREEMPTION_GRANULARITY	GraphicsPreemptionGranularity;
-	DXGI_COMPUTE_PREEMPTION_GRANULARITY		ComputePreemptionGranularity;
-} TYPEDEF_TYPE_NAME(DXGI_ADAPTER_DESC2);
 
 typedef interface IDXGIAdapter2 IDXGIAdapter2;
 
@@ -896,80 +743,42 @@ interface IDXGIAdapter2 {
 	IDXGIAdapter2Vtbl *lpVtbl;
 };
 
-//
-// IDXGIAdapter3 (Win10+?)
-//
+#define IDXGIAdapter2_QueryInterface(This,riid,ppvObject)	\
+    ( (This)->lpVtbl -> QueryInterface(This,riid,ppvObject) ) 
 
-typedef enum {
-	DXGI_MEMORY_SEGMENT_GROUP_LOCAL = 0,
-	DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL = 1
-} DXGI_MEMORY_SEGMENT_GROUP;
+#define IDXGIAdapter2_AddRef(This)	\
+    ( (This)->lpVtbl -> AddRef(This) ) 
 
-typedef struct {
-	UINT64 Budget;
-	UINT64 CurrentUsage;
-	UINT64 AvailableForReservation;
-	UINT64 CurrentReservation;
-} TYPEDEF_TYPE_NAME(DXGI_QUERY_VIDEO_MEMORY_INFO);
+#define IDXGIAdapter2_Release(This)	\
+    ( (This)->lpVtbl -> Release(This) ) 
 
-typedef interface IDXGIAdapter3 IDXGIAdapter3;
+#define IDXGIAdapter2_SetPrivateData(This,Name,DataSize,pData)	\
+    ( (This)->lpVtbl -> SetPrivateData(This,Name,DataSize,pData) ) 
 
-typedef struct {
-	IDXGIAdapter2Vtbl Base;
+#define IDXGIAdapter2_SetPrivateDataInterface(This,Name,pUnknown)	\
+    ( (This)->lpVtbl -> SetPrivateDataInterface(This,Name,pUnknown) ) 
 
-	HRESULT (STDMETHODCALLTYPE *RegisterHardwareContentProtectionTeardownStatusEvent)(IDXGIAdapter3 *This, HANDLE Event, PULONG Cookie);
-	HRESULT (STDMETHODCALLTYPE *UnregisterHardwareContentProtectionTeardownStatus)(IDXGIAdapter3 *This, ULONG Cookie);
-	HRESULT (STDMETHODCALLTYPE *QueryVideoMemoryInfo)(IDXGIAdapter3 *This, ULONG NodeIndex, DXGI_MEMORY_SEGMENT_GROUP MemorySegmentGroup, PDXGI_QUERY_VIDEO_MEMORY_INFO VideoMemoryInfo);
-	HRESULT (STDMETHODCALLTYPE *SetVideoMemoryReservation)(IDXGIAdapter3 *This, ULONG NodeIndex, DXGI_MEMORY_SEGMENT_GROUP MemorySegmentGroup, ULONGLONG Reservation);
-	HRESULT (STDMETHODCALLTYPE *RegisterVideoMemoryBudgetChangeNotificationEvent)(IDXGIAdapter3 *This, HANDLE Event, PULONG Cookie);
-	HRESULT (STDMETHODCALLTYPE *UnregisterVideoMemoryBudgetChangeNotification)(IDXGIAdapter3 *This, ULONG Cookie);
-} IDXGIAdapter3Vtbl;
+#define IDXGIAdapter2_GetPrivateData(This,Name,pDataSize,pData)	\
+    ( (This)->lpVtbl -> GetPrivateData(This,Name,pDataSize,pData) ) 
 
-interface IDXGIAdapter3 {
-	IDXGIAdapter3Vtbl *lpVtbl;
-};
+#define IDXGIAdapter2_GetParent(This,riid,ppParent)	\
+    ( (This)->lpVtbl -> GetParent(This,riid,ppParent) ) 
 
-//
-// IDXGIAdapter4 (Win10+)
-//
+#define IDXGIAdapter2_EnumOutputs(This,Output,ppOutput)	\
+    ( (This)->lpVtbl -> EnumOutputs(This,Output,ppOutput) ) 
 
-typedef enum {
-	DXGI_ADAPTER_FLAG3_NONE = 0,
-	DXGI_ADAPTER_FLAG3_REMOTE = 1,
-	DXGI_ADAPTER_FLAG3_SOFTWARE = 2,
-	DXGI_ADAPTER_FLAG3_ACG_COMPATIBLE = 4,
-	DXGI_ADAPTER_FLAG3_SUPPORT_MONITORED_FENCES = 8,
-	DXGI_ADAPTER_FLAG3_SUPPORT_NON_MONITORED_FENCES = 0x10,
-	DXGI_ADAPTER_FLAG3_KEYED_MUTEX_CONFORMANCE = 0x20,
-	DXGI_ADAPTER_FLAG3_FORCE_DWORD = 0xffffffff
-} DXGI_ADAPTER_FLAG3;
+#define IDXGIAdapter2_GetDesc(This,pDesc)	\
+    ( (This)->lpVtbl -> GetDesc(This,pDesc) ) 
 
-typedef struct {
-	WCHAR									Description[128];
-	UINT									VendorId;
-	UINT									DeviceId;
-	UINT									SubSysId;
-	UINT									Revision;
-	SIZE_T									DedicatedVideoMemory;
-	SIZE_T									DedicatedSystemMemory;
-	SIZE_T									SharedSystemMemory;
-	LUID									AdapterLuid;
-	DXGI_ADAPTER_FLAG3						Flags;
-	DXGI_GRAPHICS_PREEMPTION_GRANULARITY	GraphicsPreemptionGranularity;
-	DXGI_COMPUTE_PREEMPTION_GRANULARITY		ComputePreemptionGranularity;
-} TYPEDEF_TYPE_NAME(DXGI_ADAPTER_DESC3);
+#define IDXGIAdapter2_CheckInterfaceSupport(This,InterfaceName,pUMDVersion)	\
+    ( (This)->lpVtbl -> CheckInterfaceSupport(This,InterfaceName,pUMDVersion) ) 
 
-typedef interface IDXGIAdapter4 IDXGIAdapter4;
 
-typedef struct {
-	IDXGIAdapter3Vtbl Base;
+#define IDXGIAdapter2_GetDesc1(This,pDesc)	\
+    ( (This)->lpVtbl -> GetDesc1(This,pDesc) ) 
 
-	HRESULT (STDMETHODCALLTYPE *GetDesc3)(IDXGIAdapter4 *This, PDXGI_ADAPTER_DESC3 Desc);
-} IDXGIAdapter4Vtbl;
-
-interface IDXGIAdapter4 {
-	IDXGIAdapter4Vtbl *lpVtbl;
-};
+#define IDXGIAdapter2_GetDesc2(This,pDesc)	\
+    ( (This)->lpVtbl -> GetDesc2(This,pDesc) ) 
 
 //
 // GUIDs

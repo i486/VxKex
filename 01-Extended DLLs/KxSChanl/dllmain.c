@@ -33,8 +33,13 @@ BOOL WINAPI DllMain(
 	IN	PCONTEXT	Context)
 {
 	if (Reason == DLL_PROCESS_ATTACH) {
-		KexDataInitialize(&KexData);
-		LdrDisableThreadCalloutsForDll(DllBase);
+		NTSTATUS Status;
+
+		Status = KexDataInitialize(&KexData);
+		ASSERT (NT_SUCCESS(Status));
+
+		Status = LdrDisableThreadCalloutsForDll(DllBase);
+		ASSERT (NT_SUCCESS(Status));
 	}
 
 	return TRUE;
